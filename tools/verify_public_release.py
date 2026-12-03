@@ -84,7 +84,7 @@ def main():
                 hits += 1
     print(f"HISTORY: {len(revisions)} commits inspected; {hits} file revisions with credential patterns")
     if hits:
-        raise SystemExit("BLOCKED: credential patterns remain in history; see SECURITY.md.")
+        raise SystemExit("BLOCKED: credential patterns remain in history.")
     print("PASS: no credential patterns in reachable history")
 
 
