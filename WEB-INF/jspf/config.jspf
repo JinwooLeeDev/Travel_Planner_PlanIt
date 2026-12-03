@@ -1,0 +1,48 @@
+<%!
+    // No framework: environment variables override an explicitly configured external .env.
+    private static final class TravelSettings {
+        private static final java.util.Map<String, String> FILE = load();
+
+        private static java.util.Map<String, String> load() {
+            java.util.Map<String, String> values = new java.util.HashMap<String, String>();
+            String location = System.getenv("TRAVELPLANNER_ENV_FILE");
+            if (location == null || location.trim().isEmpty()) return values;
+            java.nio.file.Path path = java.nio.file.Paths.get(location);
+            if (!path.isAbsolute()) throw new IllegalStateException("TRAVELPLANNER_ENV_FILE must be absolute");
+            try {
+                for (String raw : java.nio.file.Files.readAllLines(path, java.nio.charset.StandardCharsets.UTF_8)) {
+                    String line = raw.trim();
+                    if (line.startsWith("\uFEFF")) line = line.substring(1);
+                    if (line.isEmpty() || line.startsWith("#")) continue;
+                    int equals = line.indexOf('=');
+                    if (equals < 1) throw new IllegalStateException("Invalid .env entry");
+                    String key = line.substring(0, equals).trim();
+                    String value = line.substring(equals + 1).trim();
+                    if (!key.matches("[A-Z][A-Z0-9_]*")) throw new IllegalStateException("Invalid .env key");
+                    if (value.length() >= 2 && ((value.startsWith("\"") && value.endsWith("\""))
+                            || (value.startsWith("'") && value.endsWith("'")))) {
+                        value = value.substring(1, value.length() - 1);
+                    }
+                    values.put(key, value);
+                }
+            } catch (java.io.IOException ex) {
+                throw new IllegalStateException("Cannot read configured .env file");
+            }
+            return java.util.Collections.unmodifiableMap(values);
+        }
+    }
+
+    private static String travelSetting(String key) {
+        String value = System.getenv(key);
+        if (value == null) value = TravelSettings.FILE.get(key);
+        if (value == null || value.trim().isEmpty()) {
+            throw new IllegalStateException("Required configuration missing: " + key);
+        }
+        return value;
+    }
+
+    private static java.sql.Connection travelConnection() throws java.sql.SQLException {
+        return java.sql.DriverManager.getConnection(travelSetting("DB_URL"),
+                travelSetting("DB_USER"), travelSetting("DB_PASSWORD"));
+    }
+%>
